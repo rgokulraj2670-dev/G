@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JARVIS 2.0</title>
+  <!-- Apply the saved theme before the page paints, so it never flashes the default -->
+  <script>
+    try {
+      var savedTheme = JSON.parse(localStorage.getItem("jarvis.settings.v1") || "{}").theme;
+      if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
+    } catch (e) {}
+  </script>
+
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+  <link rel="icon" href="assets/favicon.ico">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <script>
+    // Service workers require HTTPS or localhost; GitHub Pages supports HTTPS.
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("./service-worker.js", { scope: "./" })
+          .catch(function (error) { console.warn("JARVIS offline support unavailable:", error); });
+      });
+    }
+  </script>
+  <meta name="theme-color" content="#0c0b0a">
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <div class="app">
+
+    <header class="topbar">
+      <div>
+        <div class="brand" id="brandName">J.A.R.V.I.S.</div>
+        <div class="subtitle">PERSONAL AI SYSTEM</div>
+      </div>
+      <div class="topbar-actions">
+        <div class="online"><span class="dot"></span> ONLINE</div>
+        <button id="installTop" class="icon-btn" type="button" aria-label="Install app" title="Install app" hidden>⬇</button>
+        <button id="themeCycle" class="icon-btn" type="button" aria-label="Change theme" title="Change theme">◐</button>
+      </div>
+    </header>
+
+    <main class="views">
+
+      <!-- ============ HOME ============ -->
+      <div class="view active" id="view-home" data-view="home">
+
+        <section class="panel clock-panel">
+          <div>
+            <div class="section-label">SYSTEM TIME</div>
+            <div id="clock">00:00:00</div>
+            <div id="date">INITIALIZING...</div>
+          </div>
+          <div class="reactor-mini" aria-hidden="true">
+            <div class="reactor">
+              <div class="ring ring-one"></div>
+              <div class="ring ring-two"></div>
+              <div class="ring ring-three"></div>
+              <div class="reactor-core"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel earth-panel">
+          <div class="section-label">GLOBAL MONITORING</div>
+
+          <div id="earth-container">
+            <div id="earth-loading">INITIALIZING EARTH...</div>
+          </div>
+
+          <div class="home-wx">
+            <span id="homeWx">TAP A CITY ON THE GLOBE</span>
+            <button class="link-btn" type="button" data-goto="world">OPEN WORLD ›</button>
+          </div>
+
+          <div class="earth-controls">
+            <button id="rotate-earth">⟳ AUTO ROTATE</button>
+            <button id="reset-earth">⌖ RESET VIEW</button>
+          </div>
+
+          <div class="system-status" id="earth-status">EARTH MODULE STANDBY</div>
+        </section>
+
+        <section class="panel response-panel">
+          <div class="section-label" id="responseLabel">JARVIS RESPONSE</div>
+          <div id="output">Good day, sir. All systems are ready.</div>
+
+          <form id="askForm" class="ask-form" autocomplete="off">
+            <input id="askInput" type="text" placeholder="Ask anything, or type a command..." enterkeyhint="send" aria-label="Ask or command">
+            <button id="voiceListen" class="mic-btn" type="button" data-icon-only="1" aria-label="Start listening">🎙</button>
+            <button id="askSend" type="submit">SEND</button>
+          </form>
+
+          <div class="voice-row">
+            <div class="voice-circle" id="voiceCircle"><span>J</span></div>
+            <div class="voice-texts">
+              <div id="voiceStatus">VOICE SYSTEM READY</div>
+              <div id="voiceHeard">SAY "JARVIS, HELP" FOR COMMANDS</div>
+              <div class="system-status" id="systemStatus">ALL SYSTEMS OPERATIONAL</div>
+            </div>
+          </div>
+        </section>
+
+        <div class="chips" aria-label="Quick commands">
+          <button data-command="earth">🌍 EARTH SCAN</button>
+          <button data-command="weather">🌤 WEATHER</button>
+          <button data-command="sun">☀ SUN</button>
+          <button data-command="status">◈ STATUS</button>
+          <button data-command="scan">⌕ SCAN</button>
+          <button data-command="reactor">⚡ REACTOR</button>
+          <button data-command="standby">◉ STANDBY</button>
+          <button data-command="help">? HELP</button>
+        </div>
+      </div>
+
+      <!-- ============ WORLD ============ -->
+      <div class="view" id="view-world" data-view="world">
+        <div class="page-head">
+          <div class="page-title">WORLD</div>
+          <div class="subtitle">LIVE WEATHER · DAY &amp; NIGHT</div>
+        </div>
+
+        <div class="seg" role="group" aria-label="World view">
+          <button type="button" class="on" data-sub="weather">WEATHER</button>
+          <button type="button" data-sub="sun">DAY &amp; NIGHT</button>
+        </div>
+
+        <!-- WORLD WEATHER -->
+        <section class="panel weather-panel" data-subview="weather">
+          <div class="section-label">WORLD WEATHER · LIVE</div>
+
+          <div id="weatherCard">
+            <div class="wx-empty">TAP A CITY ON THE GLOBE, PICK ONE BELOW, OR SEARCH</div>
+          </div>
+
+          <form id="weatherForm" class="ask-form" autocomplete="off">
+            <input id="weatherInput" type="text" placeholder="Search any city..." enterkeyhint="search" aria-label="Search a city">
+            <button id="weatherGo" type="submit">GO</button>
+          </form>
+
+          <div id="weatherList" class="weather-list"></div>
+
+          <div class="temp-scale"><span>-10°</span><i></i><span>40°C</span></div>
+
+          <div class="vision-buttons">
+            <button id="weatherRefresh" type="button">⟳ REFRESH DATA</button>
+            <button id="weatherToggle" type="button">◉ HIDE MARKERS</button>
+          </div>
+
+          <div id="weatherUpdated">&nbsp;</div>
+        </section>
+
+        <!-- DAY AND NIGHT -->
+        <section class="panel daynight-panel" data-subview="sun" hidden>
+          <div class="section-label">DAY &amp; NIGHT · SUN POSITION</div>
+
+          <div id="sunInfo">CALCULATING...</div>
+          <div id="sunTime">&nbsp;</div>
+
+          <label class="field">
+            <span id="shiftLabel">TIME SHIFT: LIVE</span>
+            <input id="timeShift" type="range" min="-12" max="12" step="0.25" value="0" aria-label="Shift time by hours">
+          </label>
+
+          <div class="vision-buttons">
+            <button id="shiftLive" type="button">● BACK TO LIVE</button>
+            <button id="nightToggle" type="button">☾ HIDE NIGHT</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- ============ VISION ============ -->
+      <div class="view" id="view-vision" data-view="vision">
+        <div class="page-head">
+          <div class="page-title">VISION</div>
+          <div class="subtitle">CAMERA · HAND GESTURE CONTROL</div>
+        </div>
+
+        <section class="panel vision-panel">
+          <div class="camera-frame">
+            <video id="cameraFeed" autoplay playsinline muted></video>
+            <canvas id="handCanvas"></canvas>
+
+            <div id="cameraPlaceholder">CAMERA STANDBY</div>
+
+            <div class="camera-overlay">
+              <span>LIVE CAMERA</span>
+              <span id="visionIndicator">OFFLINE</span>
+            </div>
+          </div>
+
+          <div id="gestureStatus">WAITING FOR CAMERA ACTIVATION</div>
+
+          <div class="vision-buttons">
+            <button id="startCamera">◉ ACTIVATE CAMERA</button>
+            <button id="stopCamera">■ STOP CAMERA</button>
+          </div>
+
+          <div class="section-label">DETECTED GESTURE</div>
+          <div id="gestureOutput">No gesture detected</div>
+        </section>
+
+        <section class="panel">
+          <div class="section-label">GESTURE GUIDE</div>
+          <div class="gesture-guide">
+            <div><b>✋ OPEN PALM</b><span>Move to spin the Earth</span></div>
+            <div><b>✊ FIST</b><span>Pause or resume rotation</span></div>
+            <div><b>🤏 PINCH</b><span>Move up to zoom in, down to zoom out</span></div>
+            <div><b>✌ PEACE</b><span>Reset the view</span></div>
+            <div><b>🙌 TWO HANDS</b><span>Spread apart to zoom in</span></div>
+          </div>
+          <div class="hint">Camera gestures move the globe on the Home tab.</div>
+        </section>
+      </div>
+
+      <!-- ============ SETTINGS ============ -->
+      <div class="view" id="view-settings" data-view="settings">
+        <div class="page-head">
+          <div class="page-title">SETTINGS</div>
+          <div class="subtitle">TAP A SECTION TO OPEN IT</div>
+        </div>
+
+        <details class="acc">
+          <summary>
+            <span class="acc-ico">◐</span>
+            <span class="acc-text"><b>APPEARANCE</b><i id="sumTheme">Obsidian Gold</i></span>
+            <span class="acc-chev" aria-hidden="true">›</span>
+          </summary>
+          <div class="acc-body">
+            <div id="themeList" class="theme-list"></div>
+          </div>
+        </details>
+
+        <details class="acc">
+          <summary>
+            <span class="acc-ico">文</span>
+            <span class="acc-text"><b>LANGUAGE &amp; VOICE</b><i id="sumLang">English</i></span>
+            <span class="acc-chev" aria-hidden="true">›</span>
+          </summary>
+          <div class="acc-body">
+            <div class="field">
+              <span>LANGUAGE (AI REPLIES, VOICE AND LISTENING)</span>
+              <div id="languageList" class="theme-list"></div>
+              <small class="hint">For Tamil speech, install a Tamil voice: Android → Settings → Text-to-speech → Google → Install voice data → Tamil.</small>
+            </div>
+
+            <div class="vision-buttons">
+              <button id="voiceToggle">🔊 ENABLE VOICE</button>
+              <button id="voiceTest">▶ TEST VOICE</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="acc">
+          <summary>
+            <span class="acc-ico">◉</span>
+            <span class="acc-text"><b>ASSISTANT</b><i id="sumAssistant">JARVIS · sir</i></span>
+            <span class="acc-chev" aria-hidden="true">›</span>
+          </summary>
+          <div class="acc-body">
+            <label class="field">
+              <span>ASSISTANT NAME</span>
+              <input id="setName" type="text" maxlength="20" placeholder="JARVIS">
+            </label>
+
+            <label class="field">
+              <span>WHAT SHOULD IT CALL YOU?</span>
+              <input id="setTitle" type="text" maxlength="20" placeholder="sir">
+            </label>
+          </div>
+        </details>
+
+        <details class="acc">
+          <summary>
+            <span class="acc-ico">✦</span>
+            <span class="acc-text"><b>AI BRAIN</b><i id="sumBrain">Not connected</i></span>
+            <span class="acc-chev" aria-hidden="true">›</span>
+          </summary>
+          <div class="acc-body">
+            <label class="field">
+              <span>AI KEY · GEMINI (FREE) OR CLAUDE · SAVED ONLY ON THIS DEVICE</span>
+              <input id="setKey" type="password" placeholder="AIza... (Gemini) or sk-ant-... (Claude)" autocomplete="off">
+            </label>
+
+            <label class="field">
+              <span>AI MODEL (LEAVE EMPTY FOR GEMINI: PICKED AUTOMATICALLY)</span>
+              <input id="setModel" type="text" placeholder="claude-sonnet-5-5">
+            </label>
+
+            <label class="field">
+              <span>CLAUDE PROXY URL (OPTIONAL · NOT FOR GEMINI)</span>
+              <input id="setProxy" type="url" placeholder="https://...">
+            </label>
+
+            <div class="vision-buttons">
+              <button id="settingsSave" type="button">✔ SAVE SETTINGS</button>
+              <button id="settingsClear" type="button">✖ CLEAR KEY</button>
+            </div>
+
+            <div id="settingsStatus">LOADING SETTINGS...</div>
+          </div>
+        </details>
+
+        <details class="acc" id="installSection">
+          <summary>
+            <span class="acc-ico">⬇</span>
+            <span class="acc-text"><b>INSTALL APP</b><i id="sumInstall">Add JARVIS to your home screen</i></span>
+            <span class="acc-chev" aria-hidden="true">›</span>
+          </summary>
+          <div class="acc-body">
+            <div class="vision-buttons">
+              <button id="installApp" type="button" class="wide">⬇ INSTALL JARVIS</button>
+            </div>
+            <div id="installInfo" class="install-info">CHECKING...</div>
+          </div>
+        </details>
+
+        <footer>
+          STARK INDUSTRIES
+          <div id="footerVersion">JARVIS PROTOTYPE VERSION 2.0</div>
+        </footer>
+      </div>
+
+    </main>
+
+    <nav class="tabs" aria-label="Main">
+      <button type="button" class="tab on" data-view-btn="home" aria-current="page"><span class="tab-ico">⌂</span>HOME</button>
+      <button type="button" class="tab" data-view-btn="world"><span class="tab-ico">◍</span>WORLD</button>
+      <button type="button" class="tab" data-view-btn="vision"><span class="tab-ico">◉</span>VISION</button>
+      <button type="button" class="tab" data-view-btn="settings"><span class="tab-ico">⚙</span>SETTINGS</button>
+    </nav>
+
+  </div>
+
+  <!-- Startup diagnostics: shows problems on screen (a phone has no console) -->
+  <script>
+    (function () {
+      var shown = false;
+
+      function show(message) {
+        var el = document.getElementById("earth-loading");
+        if (!el) return;
+        shown = true;
+        el.style.display = "grid";
+        el.style.color = "#ff9a7a";
+        el.style.padding = "0 18px";
+        el.style.textAlign = "center";
+        el.style.lineHeight = "1.6";
+        el.textContent = message;
+      }
+
+      window.addEventListener("error", function (event) {
+        // keep the FIRST problem on screen; later ones don't replace it
+        if (window.__jarvisReady || shown) return;
+
+        var target = event.target;
+        if (target && (target.src || target.href)) {
+          show("FAILED TO LOAD: " + (target.src || target.href));
+        } else {
+          var where = event.filename
+            ? " (" + event.filename.split("/").pop() + ", line " + event.lineno + ")"
+            : "";
+          show("SCRIPT ERROR: " + (event.message || "unknown error") + where);
+        }
+      }, true);
+
+      window.addEventListener("load", function () {
+        setTimeout(function () {
+          if (!window.__jarvisReady && !shown) {
+            if (!window.__jarvisLoaded) {
+              show("script.js DID NOT RUN. IT IS MISSING, CUT OFF OR AN OLD COPY.");
+            } else {
+              show("JARVIS LOADED BUT DID NOT FINISH STARTING UP.");
+            }
+          }
+        }, 2500);
+      });
+    })();
+  </script>
+
+  <!-- Three.js must load BEFORE script.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="script.js"></script>
+
+</body>
+</html>
